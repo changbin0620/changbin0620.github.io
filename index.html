@@ -1,624 +1,244 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>오늘의 학식 투표</title>
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Pretendard & Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
-          },
-          colors: {
-            brand: {
-              50: '#eff6ff',
-              100: '#dbeafe',
-              200: '#bfdbfe',
-              300: '#93c5fd',
-              400: '#60a5fa',
-              500: '#3b82f6',
-              600: '#2563eb',
-              700: '#1d4ed8',
-              800: '#1e40af',
-              900: '#1e3a8a',
-            }
-          }
-        }
-      }
-    }
-  </script>
-  <style>
-    /* 커스텀 스크롤바 및 부드러운 애니메이션 설정 */
-    body {
-      background: linear-gradient(135deg, #f0f7ff 0%, #e0efff 100%);
-      min-height: 100vh;
-    }
-    .bar-fill {
-      transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .card-hover {
-      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-    }
-    .card-hover:hover {
-      transform: translateY(-2px);
-    }
-    @keyframes pop {
-      0% { transform: scale(1); }
-      50% { transform: scale(1.03); }
-      100% { transform: scale(1); }
-    }
-    .animate-pop {
-      animation: pop 0.25s ease-out;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>D-Day 과제 플래너</title>
+<style>
+  :root {
+    --navy: #0b2a5b;
+    --blue: #1559c7;
+    --sky: #dce8fb;
+    --bg: #f4f7fc;
+    --text: #12233f;
+    --muted: #55657e;
+    --red: #c43b3b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header { background: var(--navy); color: #fff; padding: 28px 16px 20px; text-align: center; }
+  header h1 { margin: 0 0 6px; font-size: 1.9rem; }
+  header p { margin: 0; color: #c9daf2; }
+  main { max-width: 680px; margin: 20px auto 40px; padding: 0 16px; }
+
+  .panel { background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 4px 14px rgba(11, 42, 91, 0.08); margin-bottom: 16px; }
+  form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  form .full { grid-column: 1 / -1; }
+  label { font-size: 0.85rem; color: var(--muted); display: block; margin-bottom: 4px; }
+  input, select, button { width: 100%; font: inherit; font-size: 1.05rem; padding: 12px; border-radius: 10px; border: 1px solid #c5d4ea; }
+  button { background: var(--blue); color: #fff; border: none; cursor: pointer; font-weight: 700; }
+  button:hover { filter: brightness(1.1); }
+  .error { color: var(--red); font-size: 0.9rem; min-height: 1.2em; margin: 6px 0 0; }
+
+  .progress-text { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 8px; }
+  .bar { height: 14px; background: var(--sky); border-radius: 999px; overflow: hidden; }
+  .bar > div { height: 100%; width: 0; background: var(--blue); transition: width 0.4s; }
+
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
+  .chip { width: auto; padding: 6px 14px; border-radius: 999px; background: var(--sky); color: var(--navy); font-size: 0.95rem; }
+  .chip.active { background: var(--navy); color: #fff; }
+
+  ul { list-style: none; padding: 0; margin: 0; }
+  li {
+    background: #fff; border-radius: 14px; padding: 14px 16px; margin-bottom: 10px;
+    display: flex; gap: 12px; align-items: center;
+    border-left: 8px solid var(--blue); box-shadow: 0 2px 8px rgba(11, 42, 91, 0.06);
+  }
+  li.urgent { border-left-color: var(--red); }
+  li.urgent .dday { color: var(--red); }
+  li.past, li.done { opacity: 0.55; border-left-color: #9aa8bd; }
+  li.done .title { text-decoration: line-through; }
+  li input[type=checkbox] { width: 24px; height: 24px; flex: none; }
+  .info { flex: 1; min-width: 0; }
+  .title { font-weight: 700; overflow-wrap: anywhere; }
+  .meta { color: var(--muted); font-size: 0.9rem; }
+  .dday { font-weight: 800; font-size: 1.35rem; color: var(--blue); min-width: 74px; text-align: right; }
+  .del { width: auto; background: #eef1f6; color: var(--muted); padding: 6px 10px; font-size: 0.9rem; }
+  .empty { text-align: center; color: var(--muted); padding: 24px; }
+  footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 16px; }
+
+  @media (max-width: 480px) {
+    form { grid-template-columns: 1fr; }
+    .dday { font-size: 1.1rem; min-width: 56px; }
+  }
+</style>
 </head>
-<body class="text-slate-800 antialiased selection:bg-brand-200 selection:text-brand-900">
+<body>
+<header>
+  <h1>📌 D-Day 과제 플래너</h1>
+  <p>흩어진 마감일을 한 화면에서</p>
+</header>
 
-  <!-- 메인 컨테이너 -->
-  <div class="max-w-2xl mx-auto px-4 py-8 sm:py-12">
-    
-    <!-- 헤더 영역 -->
-    <header class="text-center mb-8">
-      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-100 text-brand-700 text-xs sm:text-sm font-semibold mb-3 shadow-sm">
-        <span class="w-2 h-2 rounded-full bg-brand-600 animate-pulse"></span>
-        <span id="todayDate">오늘의 점심 메뉴 투표</span>
+<main>
+  <section class="panel">
+    <form id="taskForm" novalidate>
+      <div class="full">
+        <label for="title">과제명</label>
+        <input id="title" maxlength="60" placeholder="예: 열역학 실험 보고서">
       </div>
-      <h1 class="text-2xl sm:text-3xl font-extrabold text-brand-950 tracking-tight mb-2">
-        오늘 학식 뭐 먹을까요? 🍽️
-      </h1>
-      <p class="text-slate-600 text-sm sm:text-base">
-        가장 먹고 싶은 메뉴를 선택해 주세요! (중복 투표 가능 · 메뉴명 수정 가능)
-      </p>
-    </header>
-
-    <!-- 알림 토스트 메시지 (alert 대체) -->
-    <div id="toastBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-4">
-      <div id="toastMessage" class="bg-brand-900 text-white px-5 py-3 rounded-2xl shadow-xl text-sm font-medium flex items-center gap-2.5 border border-brand-700">
-        <!-- JS로 내용 주입 -->
+      <div>
+        <label for="subject">과목</label>
+        <input id="subject" maxlength="20" placeholder="예: 열역학">
       </div>
-    </div>
-
-    <!-- 상단 컨트롤 바 (메뉴 편집 모드 전환 & 전체 통계) -->
-    <div class="flex flex-wrap items-center justify-between gap-2 mb-4 px-1">
-      <div class="flex items-center gap-2 text-sm font-semibold text-brand-900">
-        <span>후보 메뉴</span>
-        <span class="bg-brand-600 text-white text-xs px-2 py-0.5 rounded-full">3개</span>
+      <div>
+        <label for="due">마감일</label>
+        <input id="due" type="date">
       </div>
-      <button
-        id="toggleEditBtn"
-        type="button"
-        class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl bg-white text-brand-700 border border-brand-200 hover:bg-brand-50 active:scale-95 transition shadow-sm"
-      >
-        <svg id="editIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-        </svg>
-        <span id="editBtnText">메뉴 이름 수정</span>
-      </button>
-    </div>
+      <div class="full"><button type="submit">추가하기</button></div>
+    </form>
+    <p class="error" id="error" role="alert"></p>
+  </section>
 
-    <!-- 학식 메뉴 카드 리스트 -->
-    <section id="menuList" class="space-y-3.5 mb-8" aria-label="학식 메뉴 선택 목록">
-      <!-- JavaScript로 동적 렌더링 -->
-    </section>
+  <section class="panel">
+    <div class="progress-text"><span>완료율</span><span id="progressLabel">0 / 0 (0%)</span></div>
+    <div class="bar"><div id="progressBar"></div></div>
+  </section>
 
-    <!-- 실시간 투표 결과 (막대그래프) 카드 -->
-    <section class="bg-white rounded-3xl p-5 sm:p-7 shadow-lg shadow-brand-900/5 border border-brand-100" aria-label="실시간 투표 결과">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
-        <div>
-          <h2 class="text-lg sm:text-xl font-bold text-brand-950 flex items-center gap-2">
-            📊 실시간 투표 현황
-          </h2>
-          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">투표가 반영된 실시간 득표율입니다.</p>
-        </div>
-        <div class="text-right">
-          <span class="text-xs text-slate-500 block">총 참여 수</span>
-          <span id="totalVotesText" class="text-xl sm:text-2xl font-extrabold text-brand-600">0표</span>
-        </div>
-      </div>
+  <div class="filters" id="filters"></div>
+  <ul id="list"></ul>
+</main>
 
-      <!-- 막대그래프 영역 -->
-      <div id="chartContainer" class="space-y-5">
-        <!-- JavaScript로 동적 렌더링 -->
-      </div>
+<footer>이 페이지는 생성형 AI 도구를 활용해 제작되었습니다 · 데이터는 이 브라우저에만 저장됩니다</footer>
 
-      <!-- 하단 액션 버튼 영역 -->
-      <div class="mt-7 pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
-        <p class="text-xs text-slate-400 text-center sm:text-left">
-          * 브라우저에 자동 저장되어 새로고침해도 유지됩니다.
-        </p>
-        <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
-          <button
-            id="resetDefaultMenuBtn"
-            type="button"
-            class="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 active:scale-95 transition"
-          >
-            기본 메뉴 복원
-          </button>
-          <button
-            id="resetVotesBtn"
-            type="button"
-            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 border border-red-100 active:scale-95 transition"
-          >
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            투표 초기화
-          </button>
-        </div>
-      </div>
-    </section>
+<script>
+  const KEY = "dday-tasks-v3";
+  const MS_PER_DAY = 24 * 60 * 60 * 1000;
+  let currentFilter = "전체";
 
-    <!-- 초기화 확인 모달 (confirm() 대체용 커스텀 UI) -->
-    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-      <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-brand-100 transform transition-all">
-        <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mb-4">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-          </svg>
-        </div>
-        <h3 id="modalTitle" class="text-lg font-bold text-slate-900 mb-1.5">투표 기록을 초기화할까요?</h3>
-        <p id="modalDesc" class="text-sm text-slate-600 mb-6">모든 메뉴의 득표수가 0표로 초기화됩니다. 이 작업은 되돌릴 수 없습니다.</p>
-        <div class="flex gap-2.5">
-          <button id="modalCancelBtn" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">
-            취소
-          </button>
-          <button id="modalConfirmBtn" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm transition shadow-md shadow-brand-600/20">
-            확인
-          </button>
-        </div>
-      </div>
-    </div>
+  // 저장된 데이터 불러오기(손상된 데이터면 빈 목록으로 시작)
+  function load() {
+    try {
+      const data = JSON.parse(localStorage.getItem(KEY) || "[]");
+      return Array.isArray(data) ? data : [];
+    } catch (e) {
+      return [];
+    }
+  }
+  let tasks = load();
 
-  </div>
+  function save() {
+    localStorage.setItem(KEY, JSON.stringify(tasks));
+  }
 
-  <script>
-    /**
-     * 학식 투표 애플리케이션 상태 및 로직 관리
-     */
-    const STORAGE_KEY = 'cafeteria_poll_data_v1';
+  // "2026-11-27"을 UTC가 아닌 '내 지역의 자정'으로 해석한다
+  function parseLocalDate(str) {
+    const [y, m, d] = str.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
 
-    // 기본 학식 메뉴 데이터
-    const DEFAULT_MENUS = [
-      {
-        id: 'menu-1',
-        name: '치즈 돈까스 & 우동 세트',
-        tag: '일식 코너',
-        emoji: '🍛',
-        votes: 0,
-        barColor: 'bg-brand-600',
-        badgeColor: 'bg-brand-100 text-brand-800'
-      },
-      {
-        id: 'menu-2',
-        name: '제육덮밥 & 계란찜',
-        tag: '한식 코너',
-        emoji: '🥘',
-        votes: 0,
-        barColor: 'bg-sky-500',
-        badgeColor: 'bg-sky-100 text-sky-800'
-      },
-      {
-        id: 'menu-3',
-        name: '마라탕 & 꿔바로우',
-        tag: '특식 코너',
-        emoji: '🍲',
-        votes: 0,
-        barColor: 'bg-indigo-600',
-        badgeColor: 'bg-indigo-100 text-indigo-800'
-      }
-    ];
+  function diffDays(dateStr) {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.round((parseLocalDate(dateStr) - today) / MS_PER_DAY);
+  }
 
-    // 애플리케이션 상태
-    let state = {
-      menus: [],
-      lastVotedId: null,
-      isEditing: false
-    };
+  function ddayLabel(diff) {
+    if (diff === 0) return "D-Day";
+    return diff > 0 ? "D-" + diff : "D+" + Math.abs(diff);
+  }
 
-    let toastTimeout = null;
-    let pendingConfirmAction = null;
+  // 사용자 입력은 textContent로만 넣는다(XSS 방지)
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
 
-    /**
-     * 오늘 날짜 포맷팅 표시
-     */
-    function renderDate() {
-      const dateEl = document.getElementById('todayDate');
-      const now = new Date();
-      const options = { month: 'long', day: 'numeric', weekday: 'short' };
-      const formatted = now.toLocaleDateString('ko-KR', options);
-      dateEl.textContent = `${formatted} · 오늘의 학식 투표`;
+  function renderFilters() {
+    const box = document.getElementById("filters");
+    box.replaceChildren();
+    const subjects = ["전체", ...new Set(tasks.map(t => t.subject))];
+    if (!subjects.includes(currentFilter)) currentFilter = "전체";
+    subjects.forEach(s => {
+      const chip = el("button", "chip" + (s === currentFilter ? " active" : ""), s);
+      chip.type = "button";
+      chip.addEventListener("click", () => { currentFilter = s; render(); });
+      box.appendChild(chip);
+    });
+  }
+
+  function renderProgress() {
+    const total = tasks.length;
+    const done = tasks.filter(t => t.done).length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    document.getElementById("progressLabel").textContent = `${done} / ${total} (${pct}%)`;
+    document.getElementById("progressBar").style.width = pct + "%";
+  }
+
+  function renderList() {
+    const list = document.getElementById("list");
+    list.replaceChildren();
+    const visible = tasks
+      .filter(t => currentFilter === "전체" || t.subject === currentFilter)
+      .sort((a, b) => a.done - b.done || parseLocalDate(a.due) - parseLocalDate(b.due));
+
+    if (visible.length === 0) {
+      list.appendChild(el("li", "empty", "등록된 과제가 없습니다. 위에서 첫 과제를 추가해 보세요."));
+      return;
     }
 
-    /**
-     * localStorage에서 데이터 불러오기 (예외 처리 포함)
-     */
-    function loadState() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed.menus) && parsed.menus.length === 3) {
-            state.menus = parsed.menus;
-            state.lastVotedId = parsed.lastVotedId || null;
-            return;
-          }
-        }
-      } catch (error) {
-        console.error('로컬 스토리지 데이터 로드 오류:', error);
-      }
-      // 저장된 데이터가 없거나 손상된 경우 기본값 복사
-      state.menus = JSON.parse(JSON.stringify(DEFAULT_MENUS));
-      state.lastVotedId = null;
-    }
+    visible.forEach(t => {
+      const d = diffDays(t.due);
+      let state = "";
+      if (t.done) state = "done";
+      else if (d < 0) state = "past";
+      else if (d <= 3) state = "urgent";
 
-    /**
-     * localStorage에 현재 상태 저장
-     */
-    function saveState() {
-      try {
-        const payload = {
-          menus: state.menus,
-          lastVotedId: state.lastVotedId
-        };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-      } catch (error) {
-        console.error('로컬 스토리지 저장 오류:', error);
-      }
-    }
+      const li = el("li", state);
+      const check = el("input");
+      check.type = "checkbox";
+      check.checked = t.done;
+      check.setAttribute("aria-label", t.title + " 완료");
+      check.addEventListener("change", () => { t.done = check.checked; save(); render(); });
 
-    /**
-     * 커스텀 토스트 메시지 출력
-     */
-    function showToast(message, icon = '✅') {
-      const toastBox = document.getElementById('toastBox');
-      const toastMessage = document.getElementById('toastMessage');
+      const info = el("div", "info");
+      info.append(el("div", "title", t.title), el("div", "meta", `${t.subject} · ${t.due}`));
 
-      toastMessage.innerHTML = `<span>${icon}</span><span>${message}</span>`;
-      toastBox.classList.remove('opacity-0', 'translate-y-4');
-      toastBox.classList.add('opacity-100', 'translate-y-0');
-
-      if (toastTimeout) clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
-        toastBox.classList.remove('opacity-100', 'translate-y-0');
-        toastBox.classList.add('opacity-0', 'translate-y-4');
-      }, 2200);
-    }
-
-    /**
-     * 커스텀 확인 모달 열기
-     */
-    function openConfirmModal(title, desc, onConfirm) {
-      const modal = document.getElementById('confirmModal');
-      document.getElementById('modalTitle').textContent = title;
-      document.getElementById('modalDesc').textContent = desc;
-      pendingConfirmAction = onConfirm;
-
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    /**
-     * 커스텀 확인 모달 닫기
-     */
-    function closeConfirmModal() {
-      const modal = document.getElementById('confirmModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-      pendingConfirmAction = null;
-    }
-
-    /**
-     * 투표 처리 함수
-     */
-    function handleVote(menuId) {
-      if (state.isEditing) {
-        showToast('메뉴 수정 완료 후 투표해 주세요!', '✏️');
-        return;
-      }
-
-      const targetMenu = state.menus.find(m => m.id === menuId);
-      if (!targetMenu) return;
-
-      targetMenu.votes += 1;
-      state.lastVotedId = menuId;
-      saveState();
-
-      // UI 갱신
-      renderMenus();
-      renderChart();
-
-      // 클릭한 카드에 살짝 튀는 애니메이션 적용
-      const cardEl = document.getElementById(`card-${menuId}`);
-      if (cardEl) {
-        cardEl.classList.remove('animate-pop');
-        void cardEl.offsetWidth; // 리플로우 강제 발생
-        cardEl.classList.add('animate-pop');
-      }
-
-      showToast(`'${targetMenu.name}'에 투표했습니다!`, '🗳️');
-    }
-
-    /**
-     * 메뉴 카드 목록 렌더링
-     */
-    function renderMenus() {
-      const menuListEl = document.getElementById('menuList');
-      menuListEl.innerHTML = '';
-
-      state.menus.forEach((menu, index) => {
-        const isLastVoted = state.lastVotedId === menu.id && !state.isEditing;
-        const card = document.createElement('div');
-        card.id = `card-${menu.id}`;
-
-        // 편집 모드일 때와 일반 투표 모드일 때의 카드 UI 분기
-        if (state.isEditing) {
-          card.className = 'bg-white rounded-2xl p-4 sm:p-5 border-2 border-brand-300 shadow-sm transition';
-          card.innerHTML = `
-            <div class="flex items-center gap-3">
-              <div class="w-11 h-11 rounded-xl bg-brand-50 flex items-center justify-center text-2xl shrink-0">
-                ${menu.emoji}
-              </div>
-              <div class="flex-1 min-w-0">
-                <label for="input-${menu.id}" class="block text-xs font-semibold text-brand-700 mb-1">
-                  메뉴 ${index + 1} 이름 입력
-                </label>
-                <input
-                  id="input-${menu.id}"
-                  type="text"
-                  value="${escapeHtml(menu.name)}"
-                  maxlength="30"
-                  placeholder="메뉴 이름을 입력하세요"
-                  class="w-full px-3 py-2 text-sm sm:text-base font-bold text-slate-900 bg-brand-50/50 border border-brand-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition"
-                />
-              </div>
-            </div>
-          `;
-        } else {
-          card.className = `card-hover cursor-pointer bg-white rounded-2xl p-4 sm:p-5 border-2 ${
-            isLastVoted
-              ? 'border-brand-600 ring-4 ring-brand-500/15 shadow-md'
-              : 'border-white hover:border-brand-200 shadow-sm'
-          } flex items-center justify-between gap-3 select-none`;
-
-          card.setAttribute('role', 'button');
-          card.setAttribute('tabindex', '0');
-          card.setAttribute('aria-label', `${menu.name} 투표하기`);
-
-          card.onclick = () => handleVote(menu.id);
-          card.onkeydown = (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              handleVote(menu.id);
-            }
-          };
-
-          card.innerHTML = `
-            <div class="flex items-center gap-3.5 min-w-0">
-              <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-brand-50 flex items-center justify-center text-2xl sm:text-3xl shrink-0 border border-brand-100">
-                ${menu.emoji}
-              </div>
-              <div class="min-w-0">
-                <div class="flex items-center gap-2 mb-1">
-                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${menu.badgeColor}">
-                    ${menu.tag}
-                  </span>
-                  ${isLastVoted ? '<span class="text-[11px] font-bold text-brand-600">방금 선택됨 ✓</span>' : ''}
-                </div>
-                <h3 class="text-base sm:text-lg font-bold text-slate-900 truncate">
-                  ${escapeHtml(menu.name)}
-                </h3>
-              </div>
-            </div>
-
-            <div class="shrink-0">
-              <span class="inline-flex items-center justify-center px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition ${
-                isLastVoted
-                  ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/30'
-                  : 'bg-brand-50 text-brand-700 hover:bg-brand-600 hover:text-white'
-              }">
-                투표하기
-              </span>
-            </div>
-          `;
-        }
-
-        menuListEl.appendChild(card);
-      });
-    }
-
-    /**
-     * 실시간 막대그래프 결과 렌더링
-     */
-    function renderChart() {
-      const chartContainer = document.getElementById('chartContainer');
-      const totalVotesText = document.getElementById('totalVotesText');
-
-      const totalVotes = state.menus.reduce((sum, m) => sum + m.votes, 0);
-      totalVotesText.textContent = `${totalVotes.toLocaleString()}표`;
-
-      // 최고 득표수 계산 (1위 뱃지 표시용)
-      const maxVotes = Math.max(...state.menus.map(m => m.votes));
-
-      chartContainer.innerHTML = '';
-
-      state.menus.forEach((menu) => {
-        const percentage = totalVotes > 0 ? Math.round((menu.votes / totalVotes) * 100) : 0;
-        const isLeading = totalVotes > 0 && menu.votes === maxVotes;
-
-        const row = document.createElement('div');
-        row.className = 'space-y-1.5';
-
-        row.innerHTML = `
-          <div class="flex items-center justify-between text-sm gap-2">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <span class="text-base shrink-0">${menu.emoji}</span>
-              <span class="font-bold text-slate-800 truncate">${escapeHtml(menu.name)}</span>
-              ${
-                isLeading
-                  ? '<span class="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800 border border-amber-200">👑 1위</span>'
-                  : ''
-              }
-            </div>
-            <div class="shrink-0 text-right font-semibold">
-              <span class="text-brand-700 font-extrabold">${percentage}%</span>
-              <span class="text-xs text-slate-400 ml-1">(${menu.votes}표)</span>
-            </div>
-          </div>
-
-          <!-- 프로그레스 바 트랙 -->
-          <div class="w-full h-4 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/60">
-            <div
-              class="bar-fill h-full rounded-full ${menu.barColor} relative"
-              style="width: ${percentage}%"
-              role="progressbar"
-              aria-valuenow="${percentage}"
-              aria-valuemin="0"
-              aria-valuemax="100"
-            ></div>
-          </div>
-        `;
-
-        chartContainer.appendChild(row);
-      });
-    }
-
-    /**
-     * 메뉴 이름 편집 모드 토글 및 저장
-     */
-    function toggleEditMode() {
-      const toggleBtn = document.getElementById('toggleEditBtn');
-      const editBtnText = document.getElementById('editBtnText');
-
-      if (!state.isEditing) {
-        // 편집 모드 진입
-        state.isEditing = true;
-        editBtnText.textContent = '수정 완료';
-        toggleBtn.classList.remove('bg-white', 'text-brand-700', 'border-brand-200');
-        toggleBtn.classList.add('bg-brand-600', 'text-white', 'border-brand-600');
-        renderMenus();
-
-        // 첫 번째 입력창에 포커스
-        const firstInput = document.getElementById(`input-${state.menus[0].id}`);
-        if (firstInput) firstInput.focus();
-      } else {
-        // 편집 내용 저장
-        let updatedCount = 0;
-        state.menus.forEach((menu) => {
-          const inputEl = document.getElementById(`input-${menu.id}`);
-          if (inputEl) {
-            const trimmed = inputEl.value.trim();
-            if (trimmed && trimmed !== menu.name) {
-              menu.name = trimmed;
-              updatedCount++;
-            }
-          }
-        });
-
-        state.isEditing = false;
-        editBtnText.textContent = '메뉴 이름 수정';
-        toggleBtn.classList.add('bg-white', 'text-brand-700', 'border-brand-200');
-        toggleBtn.classList.remove('bg-brand-600', 'text-white', 'border-brand-600');
-
-        saveState();
-        renderMenus();
-        renderChart();
-
-        if (updatedCount > 0) {
-          showToast('메뉴 이름이 저장되었습니다!', '✨');
-        }
-      }
-    }
-
-    /**
-     * XSS 방지를 위한 HTML 이스케이프 헬퍼
-     */
-    function escapeHtml(str) {
-      return str
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-    }
-
-    /**
-     * 이벤트 리스너 바인딩 및 초기화
-     */
-    function init() {
-      renderDate();
-      loadState();
-      renderMenus();
-      renderChart();
-
-      // 메뉴 수정 버튼
-      document.getElementById('toggleEditBtn').addEventListener('click', toggleEditMode);
-
-      // 투표 초기화 버튼
-      document.getElementById('resetVotesBtn').addEventListener('click', () => {
-        openConfirmModal(
-          '투표 기록을 초기화할까요?',
-          '현재까지 집계된 모든 메뉴의 득표수가 0표로 초기화됩니다.',
-          () => {
-            state.menus.forEach(m => (m.votes = 0));
-            state.lastVotedId = null;
-            saveState();
-            renderMenus();
-            renderChart();
-            showToast('투표 기록이 초기화되었습니다.', '🔄');
-          }
-        );
-      });
-
-      // 기본 메뉴 복원 버튼
-      document.getElementById('resetDefaultMenuBtn').addEventListener('click', () => {
-        openConfirmModal(
-          '기본 메뉴로 복원할까요?',
-          '수정된 메뉴 이름과 투표 기록이 초기 기본값으로 되돌아갑니다.',
-          () => {
-            state.menus = JSON.parse(JSON.stringify(DEFAULT_MENUS));
-            state.lastVotedId = null;
-            state.isEditing = false;
-
-            const toggleBtn = document.getElementById('toggleEditBtn');
-            document.getElementById('editBtnText').textContent = '메뉴 이름 수정';
-            toggleBtn.classList.add('bg-white', 'text-brand-700', 'border-brand-200');
-            toggleBtn.classList.remove('bg-brand-600', 'text-white', 'border-brand-600');
-
-            saveState();
-            renderMenus();
-            renderChart();
-            showToast('기본 학식 메뉴로 복원되었습니다.', '🍱');
-          }
-        );
-      });
-
-      // 모달 버튼 이벤트
-      document.getElementById('modalCancelBtn').addEventListener('click', closeConfirmModal);
-      document.getElementById('modalConfirmBtn').addEventListener('click', () => {
-        if (typeof pendingConfirmAction === 'function') {
-          pendingConfirmAction();
-        }
-        closeConfirmModal();
-      });
-
-      // 모달 바깥 영역 클릭 시 닫기
-      document.getElementById('confirmModal').addEventListener('click', (e) => {
-        if (e.target.id === 'confirmModal') {
-          closeConfirmModal();
+      const del = el("button", "del", "삭제");
+      del.type = "button";
+      del.addEventListener("click", () => {
+        if (confirm(`'${t.title}' 과제를 삭제할까요?`)) {
+          tasks = tasks.filter(x => x.id !== t.id);
+          save(); render();
         }
       });
-    }
 
-    // 페이지 로드 시 실행
-    window.addEventListener('DOMContentLoaded', init);
-  </script>
+      li.append(check, info, el("div", "dday", ddayLabel(d)), del);
+      list.appendChild(li);
+    });
+  }
+
+  function render() {
+    renderFilters();
+    renderProgress();
+    renderList();
+  }
+
+  document.getElementById("taskForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const title = document.getElementById("title").value.trim();
+    const subject = document.getElementById("subject").value.trim() || "기타";
+    const due = document.getElementById("due").value;
+    const error = document.getElementById("error");
+
+    if (!title) { error.textContent = "과제명을 입력해 주세요."; return; }
+    if (!due) { error.textContent = "마감일을 선택해 주세요."; return; }
+    error.textContent = "";
+
+    tasks.push({ id: Date.now().toString(36), title, subject, due, done: false });
+    save();
+    e.target.reset();
+    render();
+  });
+
+  render();
+</script>
 </body>
 </html>
